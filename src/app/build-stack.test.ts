@@ -93,7 +93,9 @@ describe('빌드 스택: Dexie 지연 로드와 정적 자산 전용 배포(ADR-
     const source = readFileSync('wrangler.jsonc', 'utf-8').replace(/^\s*\/\/.*$/gm, '');
     expect(source).toMatch(/"not_found_handling"\s*:\s*"single-page-application"/);
     expect(source).toMatch(/"main"\s*:\s*"worker\/index\.ts"/);
-    expect(source).toMatch(/"run_worker_first"\s*:\s*\[\s*"\/api\/\*"\s*,\s*"\/auth\/\*"\s*\]/);
+    expect(source).toMatch(
+      /"run_worker_first"\s*:\s*\[\s*"\/api\/\*"\s*,\s*"\/auth\/\*"\s*,\s*"\/ics\/\*"\s*\]/,
+    );
   });
 });
 

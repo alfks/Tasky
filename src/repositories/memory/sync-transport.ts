@@ -4,7 +4,7 @@ import type { SyncRequest, SyncResponse } from '@/domain/sync/wire';
 
 import type { MemorySyncServer } from '@/repositories/memory/sync-server';
 import { TransportError } from '@/repositories/sync-transport';
-import type { SessionInfo, SyncTransport } from '@/repositories/sync-transport';
+import type { CalendarFeedInfo, SessionInfo, SyncTransport } from '@/repositories/sync-transport';
 
 export type MemorySyncTransportOptions = {
   /** true 면 모든 호출이 `TransportError('offline')` 을 던진다. 참조를 유지한 채 나중에 값을 바꿀 수
@@ -26,6 +26,13 @@ export function createMemorySyncTransport(
 ): SyncTransport {
   const now = options.now ?? (() => new Date().toISOString());
   const isOffline = (): boolean => options.offline === true;
+  const guard = (): void => {
+    if (isOffline()) throw new TransportError('offline');
+    if (session === null) throw new TransportError('unauthorized');
+  };
+  // 가짜 서버는 피드 테이블이 없다 — 트랜스포트(= 세션 하나) 수명 동안만 상태를 든다.
+  let feed: Extract<CalendarFeedInfo, { enabled: true }> | null = null;
+  let feedSeq = 0;
 
   return {
     me: async () => {
@@ -71,6 +78,37 @@ export function createMemorySyncTransport(
       if (session === null) {
         throw new TransportError('unauthorized');
       }
+    },
+
+    getCalendarFeed: async () => {
+      guard();
+      return feed ?? { enabled: false };
+    },
+
+    saveCalendarFeed: async (input) => {
+      guard();
+      if (feed === null || input.rotate === true) {
+        feedSeq += 1;
+        feed = {
+          enabled: true,
+          url: `https://memory.test/ics/${String(feedSeq).padStart(43, 'x')}.ics`,
+          publicOnly: input.publicOnly ?? feed?.publicOnly ?? false,
+          kind: input.kind ?? feed?.kind ?? 'event',
+          issuedAt: now(),
+        };
+      } else {
+        feed = {
+          ...feed,
+          publicOnly: input.publicOnly ?? feed.publicOnly,
+          kind: input.kind ?? feed.kind,
+        };
+      }
+      return feed;
+    },
+
+    deleteCalendarFeed: async () => {
+      guard();
+      feed = null;
     },
   };
 }

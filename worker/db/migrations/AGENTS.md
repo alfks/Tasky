@@ -5,7 +5,8 @@
 ## 목적
 
 D1 스키마 마이그레이션. `0001_init.sql`은 개인 동기화 5테이블,
-`0002_social.sql`은 별도 소셜 8테이블과 nullable 삭제 nonce를 더한다(ADR-0019·0022).
+`0002_social.sql`은 별도 소셜 8테이블과 nullable 삭제 nonce를 더하고,
+`0004_calendar_feed.sql`은 ICS 구독 피드 1테이블을 더한다(ADR-0019·0022·0027).
 
 ## 규칙 (이 디렉토리에만 적용)
 

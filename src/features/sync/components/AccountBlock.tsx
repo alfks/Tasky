@@ -2,13 +2,20 @@
 
 // 사이드바 "계정 블록" (sync.md §2, app-shell.md R12-a — 도구 줄 아래, 사이드바 맨 끝).
 // 이메일 · 동기화 상태 3종 · [로그아웃] · [계정 삭제].
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 
 import { AccountDeleteDialog } from '@/features/sync/components/AccountDeleteDialog';
 import { useSyncStore } from '@/features/sync/store/sync-store';
 
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { pushToast } from '@/components/ui/Toast';
+
+// 캘린더 연동 다이얼로그는 지연 청크다(진입 폐포 예산이 얇다 — CLAUDE.md 상태 블록).
+const LazyCalendarFeedDialog = lazy(() =>
+  import('@/features/sync/components/CalendarFeedDialog').then((m) => ({
+    default: m.CalendarFeedDialog,
+  })),
+);
 
 type AccountBlockProps = {
   exportBackup: () => Promise<boolean>;
@@ -49,7 +56,9 @@ export function AccountBlock({ exportBackup }: AccountBlockProps) {
   const deleteAccount = useSyncStore((state) => state.deleteAccount);
   const logoutOthers = useSyncStore((state) => state.logoutOthers);
 
-  const [confirming, setConfirming] = useState<'logout' | 'delete' | 'logout-others' | null>(null);
+  const [confirming, setConfirming] = useState<
+    'logout' | 'delete' | 'logout-others' | 'calendar' | null
+  >(null);
   const [busy, setBusy] = useState(false);
 
   const status = statusOf(online, pendingCount, uploadPending);
@@ -122,7 +131,14 @@ export function AccountBlock({ exportBackup }: AccountBlockProps) {
       </div>
       {/* "다른 기기 모두 로그아웃"(ADR-0020 §결정 5) — 계정 삭제 없이 잃어버린 기기·공용 PC 의
           세션만 끊는 취소 수단. 이 기기 자신은 로그인 상태를 유지한다. */}
-      <div className="px-[var(--space-1)]">
+      <div className="flex gap-[var(--space-2)] px-[var(--space-1)]">
+        <button
+          type="button"
+          onClick={() => setConfirming('calendar')}
+          className="text-sm text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        >
+          캘린더 연동
+        </button>
         <button
           type="button"
           onClick={() => setConfirming('logout-others')}
@@ -132,6 +148,11 @@ export function AccountBlock({ exportBackup }: AccountBlockProps) {
         </button>
       </div>
 
+      {confirming === 'calendar' ? (
+        <Suspense fallback={null}>
+          <LazyCalendarFeedDialog onClose={() => setConfirming(null)} />
+        </Suspense>
+      ) : null}
       <ConfirmDialog
         open={confirming === 'logout'}
         title="로그아웃할까요?"

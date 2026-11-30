@@ -33,6 +33,7 @@
 | [ADR-0025](./decisions/ADR-0025-optional-online-chunks.md)                     | 온라인 전용 화면의 선택 로드·보수적 그래프 분류·기존 최초 로드 예산 유지                                                         | accepted                             | 2026-09-30 | vite.config.ts·배포 크기 검사·PWA·온라인 화면                                                                                                |
 
 | [ADR-0026](./decisions/ADR-0026-legacy-profile-sync.md) | 구버전 설정 동기화의 누락된 프로필 보존 | accepted | 2026-10-01 | `worker/db/entities.ts`, `worker/sync/handler.ts`, `src/infra/sync/http-transport.ts`, `src/domain/sync/wire.ts` |
+| [ADR-0027](./decisions/ADR-0027-calendar-feed.md) | ICS 캘린더 구독 피드는 비밀 URL 토큰으로 공개 읽기 | accepted | 2026-11-30 | `worker/calendar/**`, `worker/db/migrations/0004_calendar_feed.sql`, `src/domain/calendar-feed/**` |
 
 ## 예정(초안 필요 시 번호 예약 없이 작성)
 

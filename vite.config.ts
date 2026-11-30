@@ -80,6 +80,7 @@ const config = defineConfig({
     proxy: {
       '/api': 'http://localhost:8787',
       '/auth': 'http://localhost:8787',
+      '/ics': 'http://localhost:8787',
     },
   },
   build: {

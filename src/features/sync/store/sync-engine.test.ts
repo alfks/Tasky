@@ -18,6 +18,14 @@ import { fixedDeps } from '@/test/fixtures/deps';
 import { makeSettings } from '@/test/fixtures/settings';
 
 /** 응답을 미리 준 순서대로 돌려주는 트랜스포트 — 엔진의 사이클·재실행 로직만 겨냥한다. */
+
+/** 이 파일의 시험은 캘린더 피드를 쓰지 않는다 — `SyncTransport` 모양만 채운다. */
+const CALENDAR_FEED_STUB = {
+  getCalendarFeed: async () => ({ enabled: false as const }),
+  saveCalendarFeed: async () => ({ enabled: false as const }),
+  deleteCalendarFeed: async () => {},
+};
+
 function fakeTransport(
   responses: SyncResponse[],
   session: SessionInfo | null,
@@ -45,6 +53,7 @@ function fakeTransport(
     logout: async () => {},
     deleteAccount: async () => {},
     logoutOthers: async () => {},
+    ...CALENDAR_FEED_STUB,
   };
   return { transport, calls };
 }
@@ -436,6 +445,7 @@ describe('sync-engine: ackApplied 는 실제로 푸시한 rev 로 대조한다(�
       logout: async () => {},
       deleteAccount: async () => {},
       logoutOthers: async () => {},
+      ...CALENDAR_FEED_STUB,
     });
 
     const { rt } = fakeRuntime();
@@ -552,6 +562,7 @@ describe('sync-engine: 오프라인 중에도 pendingCount 가 정직하다(R6, 
       logout: async () => {},
       deleteAccount: async () => {},
       logoutOthers: async () => {},
+      ...CALENDAR_FEED_STUB,
     });
     const originalOnLine = Object.getOwnPropertyDescriptor(navigator, 'onLine');
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
@@ -582,6 +593,7 @@ describe('sync-engine: pendingCount 는 엔진 사이클을 기다리지 않는�
       logout: async () => {},
       deleteAccount: async () => {},
       logoutOthers: async () => {},
+      ...CALENDAR_FEED_STUB,
     });
 
     const { rt, state } = fakeRuntime();
@@ -632,6 +644,7 @@ describe('sync-engine: 계정 삭제 안내가 뜬 뒤 다음 사이클(같은 �
       logout: async () => {},
       deleteAccount: async () => {},
       logoutOthers: async () => {},
+      ...CALENDAR_FEED_STUB,
     });
 
     const { rt, state } = fakeRuntime();

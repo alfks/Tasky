@@ -5,7 +5,16 @@
 // 실제 왕복은 `src/infra/sync/http-transport.ts`(fetch)와 `src/repositories/memory/sync-transport.ts`
 // (테스트·개발용, 메모리 가짜 서버 위)가 구현한다. Worker(`worker/**`)는 이 타입을 모른다 — 서버 쪽
 // 계약은 `@/domain/sync/wire`(왕복 모양)뿐이다.
+import type { FeedKind } from '@/domain/calendar-feed/ics';
 import type { SyncRequest, SyncResponse } from '@/domain/sync/wire';
+
+/** ICS 캘린더 구독 피드 상태(docs/specs/calendar-feed.md). `url` 은 서버가 만든 절대 주소다. */
+export type CalendarFeedInfo =
+  | { enabled: false }
+  | { enabled: true; url: string; publicOnly: boolean; kind: FeedKind; issuedAt: string };
+
+/** `saveCalendarFeed` 입력 — 없는 필드는 그대로 둔다. `rotate` 일 때만 주소가 바뀐다. */
+export type CalendarFeedInput = { publicOnly?: boolean; kind?: FeedKind; rotate?: boolean };
 
 export type SessionInfo = { sub: string; email: string; expiresAt: string };
 
@@ -56,4 +65,10 @@ export interface SyncTransport {
    * 다르다 — 이 기기 자신은 로그인 상태를 유지한다). 401 → `TransportError('unauthorized')`,
    * 5xx → `'server'`, fetch 실패 → `'offline'`. */
   logoutOthers(): Promise<void>;
+  /** 캘린더 구독 피드 조회(꺼져 있으면 `{enabled:false}`). 실패 갈래는 다른 메서드와 같다. */
+  getCalendarFeed(): Promise<CalendarFeedInfo>;
+  /** 피드를 만들거나(없을 때) 옵션을 바꾸거나 `rotate` 로 주소를 다시 만든다. */
+  saveCalendarFeed(input: CalendarFeedInput): Promise<CalendarFeedInfo>;
+  /** 피드를 끈다 — 옛 주소는 즉시 404. */
+  deleteCalendarFeed(): Promise<void>;
 }

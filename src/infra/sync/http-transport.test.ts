@@ -237,4 +237,49 @@ describe('createHttpSyncTransport', () => {
       (error: unknown) => isTransportError(error) && error.kind === 'server',
     );
   });
+
+  it('getCalendarFeed(): GET /api/calendar-feed 의 JSON 을 그대로 돌려준다', async () => {
+    const info = {
+      enabled: true,
+      url: 'https://x.dev/ics/t.ics',
+      publicOnly: false,
+      kind: 'event',
+    };
+    vi.mocked(fetch).mockResolvedValue(jsonResponse(200, info));
+
+    expect(await createHttpSyncTransport().getCalendarFeed()).toEqual(info);
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/calendar-feed',
+      expect.objectContaining({ method: 'GET', credentials: 'include' }),
+    );
+  });
+
+  it('saveCalendarFeed(): 입력을 JSON 본문·CSRF 헤더로 POST 한다', async () => {
+    vi.mocked(fetch).mockResolvedValue(jsonResponse(200, { enabled: false }));
+
+    await createHttpSyncTransport().saveCalendarFeed({ kind: 'both', rotate: true });
+
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/calendar-feed',
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({ 'X-Tasky': '1' }),
+        body: JSON.stringify({ kind: 'both', rotate: true }),
+      }),
+    );
+  });
+
+  it('deleteCalendarFeed(): 204 면 성공, 401 이면 unauthorized', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(null, { status: 204 }));
+    await expect(createHttpSyncTransport().deleteCalendarFeed()).resolves.toBeUndefined();
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/calendar-feed',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+
+    vi.mocked(fetch).mockResolvedValue(jsonResponse(401));
+    await expect(createHttpSyncTransport().deleteCalendarFeed()).rejects.toSatisfy(
+      (error: unknown) => isTransportError(error) && error.kind === 'unauthorized',
+    );
+  });
 });

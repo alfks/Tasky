@@ -127,6 +127,12 @@ export async function deleteAccountProjection(
       .bind(session.sub, session.sub, nonce),
     db
       .prepare(
+        sql`DELETE FROM calendar_feeds WHERE sub = ?
+      AND EXISTS (SELECT 1 FROM deleted_users d WHERE d.sub = ? AND d.execution_nonce = ?)`,
+      )
+      .bind(session.sub, session.sub, nonce),
+    db
+      .prepare(
         sql`DELETE FROM users WHERE sub = ?
       AND EXISTS (SELECT 1 FROM deleted_users d WHERE d.sub = ? AND d.execution_nonce = ?)`,
       )

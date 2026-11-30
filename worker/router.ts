@@ -13,6 +13,7 @@ import {
 } from './auth/handlers';
 import { requireSession } from './auth/session';
 import { handleStubLogin } from './auth/stub';
+import { handleFeedManage, handleFeedPublic } from './calendar/handler';
 import { forUser } from './db/user-db';
 import { handlePublicRequest } from './social/public-router';
 import { handleSocialRequest } from './social/router';
@@ -78,6 +79,7 @@ export async function handleRequest(request: Request, env: Env, now: string): Pr
   const { pathname } = url;
   const { method } = request;
 
+  if (pathname.startsWith('/ics/')) return handleFeedPublic(request, env, now);
   if (pathname.startsWith('/api/social/public/')) return handlePublicRequest(request, env, now);
   if (pathname.startsWith('/api/social/')) return handleSocialRequest(request, env, now);
 
@@ -113,6 +115,29 @@ export async function handleRequest(request: Request, env: Env, now: string): Pr
     const headers: Record<string, string> = {};
     if (session.refreshedCookie) headers['Set-Cookie'] = setSessionCookie(session.refreshedCookie);
     return json(response, { status, headers });
+  }
+
+  if (pathname === '/api/calendar-feed') {
+    if (method !== 'GET' && method !== 'POST' && method !== 'DELETE') {
+      return json({ error: 'method not allowed' }, { status: 405 });
+    }
+    if (method === 'POST' && (!hasCsrfHeader(request) || !hasJsonContentType(request))) {
+      return csrfRejected();
+    }
+    if (method === 'DELETE' && !hasCsrfHeader(request)) return csrfRejected();
+    const session = await requireSession(request, env, now);
+    if (!session.ok) return sessionErrorResponse(session);
+    let body: unknown = {};
+    if (method === 'POST') {
+      const parsed = await readJsonBody(request);
+      if (!parsed.ok) return parsed.response;
+      body = parsed.body;
+    }
+    const response = await handleFeedManage(request, forUser(env.DB, session.sub), body, now);
+    if (session.refreshedCookie) {
+      response.headers.append('Set-Cookie', setSessionCookie(session.refreshedCookie));
+    }
+    return response;
   }
 
   if (method === 'POST' && pathname === '/api/account/delete') {

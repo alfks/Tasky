@@ -6,6 +6,7 @@ import type { SyncRequest, SyncResponse } from '@/domain/sync/wire';
 
 import {
   TransportError,
+  type CalendarFeedInfo,
   type SessionInfo,
   type SyncTransport,
 } from '@/repositories/sync-transport';
@@ -102,6 +103,36 @@ export function createHttpSyncTransport(): SyncTransport {
 
     logoutOthers: async () => {
       const response = await safeFetch('/auth/logout-others', { method: 'POST', headers: HEADERS });
+      if (!response.ok) {
+        throw failureFor(response.status);
+      }
+    },
+
+    getCalendarFeed: async () => {
+      const response = await safeFetch('/api/calendar-feed', { method: 'GET', headers: HEADERS });
+      if (!response.ok) {
+        throw failureFor(response.status);
+      }
+      return parseJson(response) as CalendarFeedInfo;
+    },
+
+    saveCalendarFeed: async (input) => {
+      const response = await safeFetch('/api/calendar-feed', {
+        method: 'POST',
+        headers: HEADERS,
+        body: JSON.stringify(input),
+      });
+      if (!response.ok) {
+        throw failureFor(response.status);
+      }
+      return parseJson(response) as CalendarFeedInfo;
+    },
+
+    deleteCalendarFeed: async () => {
+      const response = await safeFetch('/api/calendar-feed', {
+        method: 'DELETE',
+        headers: HEADERS,
+      });
       if (!response.ok) {
         throw failureFor(response.status);
       }
