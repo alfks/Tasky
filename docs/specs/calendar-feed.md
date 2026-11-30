@@ -2,7 +2,7 @@
 
 # 캘린더 연동(ICS) 스펙
 
-- 상태: approved(1단계 내보내기 구현됨, 2단계 가져오기 미구현) · 관련 ADR: [ADR-0027](../decisions/ADR-0027-calendar-feed.md)
+- 상태: approved(1단계 내보내기 구현·배포됨, 2단계 가져오기 미구현) · 관련 ADR: [ADR-0027](../decisions/ADR-0027-calendar-feed.md)
 
 ## 1. 목표
 
@@ -36,4 +36,4 @@
 - `src/domain/calendar-feed/ics.test.ts` — 직렬화(이스케이프·75옥텟 접기·창·공개 필터).
 - `worker/calendar/handler.test.ts` — 실 D1 위: 세션·CSRF·옵션·재발급·404·사용자 격리·계정 삭제.
 - `src/features/sync/components/CalendarFeedDialog.test.tsx` · `src/infra/sync/http-transport.test.ts`.
-- 배포 후 수동: 다이얼로그에서 주소 생성 → 애플/구글 캘린더에 구독 → 할 일이 보이는지.
+- 배포 후 수동: 다이얼로그에서 주소 생성 → 애플/구글 캘린더에 구독 → 할 일이 보이는지. **Apple 캘린더: 확인됨(2026-11-30). 구글 캘린더: 미확인.** 캘린더 앱은 HTTPS 주소만 구독한다(로컬 HTTP 는 실패).
