@@ -36,4 +36,4 @@
 - `src/domain/calendar-feed/ics.test.ts` — 직렬화(이스케이프·75옥텟 접기·창·공개 필터).
 - `worker/calendar/handler.test.ts` — 실 D1 위: 세션·CSRF·옵션·재발급·404·사용자 격리·계정 삭제.
 - `src/features/sync/components/CalendarFeedDialog.test.tsx` · `src/infra/sync/http-transport.test.ts`.
-- 배포 후 수동: 다이얼로그에서 주소 생성 → 애플/구글 캘린더에 구독 → 할 일이 보이는지. **Apple 캘린더: 확인됨(2026-11-30). 구글 캘린더: 미확인.** 캘린더 앱은 HTTPS 주소만 구독한다(로컬 HTTP 는 실패).
+- 배포 후 수동: 다이얼로그에서 주소 생성 → 애플/구글 캘린더에 구독 → 할 일이 보이는지. **Apple 캘린더·구글 캘린더 모두 확인됨(2026-11-30, 최초 구독 표시). 수정 내용의 갱신 반영은 아직 확인하지 않았다.** 캘린더 앱은 HTTPS 주소만 구독한다(로컬 HTTP 는 실패).
