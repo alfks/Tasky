@@ -78,7 +78,7 @@ export async function handleFeedPublic(request: Request, env: Env, now: string):
     headers: {
       'Content-Type': 'text/calendar; charset=utf-8',
       'Content-Disposition': 'inline; filename="tasky.ics"',
-      'Cache-Control': 'private, max-age=300',
+      'Cache-Control': 'private, max-age=60',
       'X-Robots-Tag': 'noindex, nofollow',
       'Referrer-Policy': 'no-referrer',
     },

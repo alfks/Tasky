@@ -23,7 +23,7 @@
 4. **항목 모양**: 제목은 `[이모지 카테고리] 제목`, 완료는 `✓ ` 접두. `CATEGORIES`·`DESCRIPTION`(메모)·`STATUS`(일정: 완료 CONFIRMED/미완 TENTATIVE, 할 일: COMPLETED/NEEDS-ACTION)·`COMPLETED`(완료 시각)를 채운다. 종일 일정은 `TRANSP:TRANSPARENT`(바쁨으로 잡지 않음). UID 는 `<id>@tasky`(할 일은 `<id>-todo@tasky`)라 갱신해도 중복되지 않는다.
 5. **범위**: 오늘 기준 과거 180일 ~ 미래 365일, 최대 5,000건. 삭제된 항목은 뺀다.
 6. **주소(비밀 URL)**: 256비트 난수 토큰. 아는 사람은 누구나 읽는다 — 다이얼로그가 그렇게 알린다. **다시 만들기**는 새 토큰을 발급하고 옛 주소를 즉시 404 로 만든다(옵션은 유지). 끄기·계정 삭제는 행을 지운다.
-7. 응답 헤더: `text/calendar; charset=utf-8`, `Cache-Control: private, max-age=300`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`. 없거나 형식이 틀린 토큰은 항상 같은 404.
+7. 응답 헤더: `text/calendar; charset=utf-8`, `Cache-Control: private, max-age=60`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`. 없거나 형식이 틀린 토큰은 항상 같은 404.
 
 ## 4. 한계(사용자에게 알린 것)
 

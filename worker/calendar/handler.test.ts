@@ -183,6 +183,7 @@ describe('공개 구독 GET /ics/<token>.ics', () => {
       expect(res.headers.get('Content-Type')).toContain('text/calendar');
       expect(res.headers.get('X-Robots-Tag')).toContain('noindex');
       expect(res.headers.get('Referrer-Policy')).toBe('no-referrer');
+      expect(res.headers.get('Cache-Control')).toBe('private, max-age=60');
       const text = await res.text();
       expect(text).toContain('BEGIN:VCALENDAR');
       expect(text).toContain('SUMMARY:[공개] 공개 할 일');
