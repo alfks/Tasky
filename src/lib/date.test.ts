@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   addDays,
   fromDateKey,
+  instantToLocal,
   isDateKey,
   nowIso,
   startOfWeek,
@@ -146,5 +147,12 @@ describe('todayKey', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('instantToLocal', () => {
+  it('UTC 시각을 로컬 날짜·HH:MM 으로 바꾼다(타임존과 무관하게 라운드트립)', () => {
+    const local = new Date(2026, 11, 1, 10, 30);
+    expect(instantToLocal(local.toISOString())).toEqual({ date: '2026-12-01', time: '10:30' });
   });
 });

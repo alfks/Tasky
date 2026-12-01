@@ -10,6 +10,7 @@ import { BackupLauncher } from '@/features/backup';
 import { CategoryList } from '@/features/category';
 import { useDateStripStore } from '@/features/date-strip';
 import { DiaryCard } from '@/features/diary';
+import { IcsImportLauncher } from '@/features/ics-import';
 import { useRemovalReturnFocus } from '@/features/shell/hooks/useRemovalReturnFocus';
 import { APP_NAME, titleDateLabel } from '@/features/shell/lib/title';
 import { AccountBlockLauncher } from '@/features/sync';
@@ -173,6 +174,7 @@ export function ShellSidebar({
           </Button>
         )}
         <BackupLauncher />
+        <IcsImportLauncher />
         <RoutineManager
           categories={categories}
           captureRemovalFocus={routineRemovalFocus.capture}

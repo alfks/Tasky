@@ -347,7 +347,12 @@ const ENTRY_BUDGET = 168_000; // gzip. 진입 폐포(진입 + 정적 위성 청�
 // +1.2 KB(ENTRY_BUDGET 주석 참고 — 대안 6가지 실측)가 더해져 여유가 50 B 로 줄었다. 프로필 코드가 새로
 // 더해진 것이 아니라 추정이 빗나간 것이다(같은 원인을 두 번 세지 않는다). (c) 남기는 여유: 218,000 →
 // **221,000**, 여유 약 3 KB. 이력: 200,000 → 210,000(T-94) → 218,000(피드백 9건) → 221,000(프로필).
-const NETWORK_BUDGET = 221_000; // gzip. = TECH_PLAN §8 제품 계약값(2026-09-29 갱신).
+// NETWORK_BUDGET 227,000(2026-12-01, 캘린더 파일 가져오기 `.ics` → 내 할 일): (a) 직전 기준값: 같은 날 main 실측
+// 220,909 B(예산 221,000, 여유 91 B). (b) 늘어난 분량은 **전부 새 지연 청크 `IcsImportDialog` 5,288 B gzip** 하나다 —
+// 파서·반복 펼치기·가져오기 계획(순수 함수)과 다이얼로그. 진입 폐포는 거의 그대로다(버튼 + `lazy()`; 가져오기를
+// 독립 feature 슬라이스 `ics-import` 로 분리해 `calendar` 배럴의 D-day 모듈이 진입으로 딸려 오던 +7.5 KB 를 되돌렸다).
+// (c) 남기는 여유: 221,000 → **227,000**(여유 약 560 B). 이력: … → 221,000(프로필 릴리스) → 227,000(캘린더 파일 가져오기).
+const NETWORK_BUDGET = 227_000; // gzip. = TECH_PLAN §8 제품 계약값(2026-12-01 갱신).
 const entryUrl = /<script[^>]+type="module"[^>]+src="([^"]+)"/.exec(doc)?.[1];
 const entryFile = distFiles.find((f) => f.url === entryUrl);
 if (doc !== '' && entryFile === undefined) {

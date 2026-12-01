@@ -87,3 +87,9 @@ export function nowIso(): string {
 export function todayKey(): DateKey {
   return toDateKey(new Date());
 }
+
+/** UTC 시각(ISO)을 이 기기 로컬의 날짜 키와 `HH:MM` 으로 바꾼다 — `.ics` 의 `…Z` 시각을 앱의 로컬 날짜에 놓을 때 쓴다. */
+export function instantToLocal(instant: string): { date: DateKey; time: string } {
+  const d = new Date(instant);
+  return { date: toDateKey(d), time: `${pad2(d.getHours())}:${pad2(d.getMinutes())}` };
+}
