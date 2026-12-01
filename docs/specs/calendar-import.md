@@ -2,7 +2,7 @@
 
 # 캘린더 파일 가져오기(.ics → 내 할 일) 스펙
 
-- 상태: approved · 구현됨(①) · ②(팀원 일정 읽기 전용 층)는 미구현 · 관련: [calendar-feed.md](calendar-feed.md)(내보내기)
+- 상태: approved · 구현됨(①) · ②(팀원 일정 읽기 전용 층)는 미구현 — 설계 초안 [calendar-external.md](calendar-external.md) · 관련: [calendar-feed.md](calendar-feed.md)(내보내기)
 
 ## 1. 목표
 

@@ -34,6 +34,7 @@
 
 | [ADR-0026](./decisions/ADR-0026-legacy-profile-sync.md) | 구버전 설정 동기화의 누락된 프로필 보존 | accepted | 2026-10-01 | `worker/db/entities.ts`, `worker/sync/handler.ts`, `src/infra/sync/http-transport.ts`, `src/domain/sync/wire.ts` |
 | [ADR-0027](./decisions/ADR-0027-calendar-feed.md) | ICS 캘린더 구독 피드는 비밀 URL 토큰으로 공개 읽기 | accepted | 2026-11-30 | `worker/calendar/**`, `worker/db/migrations/0004_calendar_feed.sql`, `src/domain/calendar-feed/**` |
+| [ADR-0028](./decisions/ADR-0028-external-calendar.md) | 외부 일정은 데이터셋 계약 밖의 기기 로컬 전용 별도 IndexedDB 에 둔다 | proposed | 2026-12-01 | `src/infra/indexeddb/`(새 DB), `src/repositories/`(새 포트), `src/domain/calendar-import/**`, 로컬 지우기 경로 |
 
 ## 예정(초안 필요 시 번호 예약 없이 작성)
 
