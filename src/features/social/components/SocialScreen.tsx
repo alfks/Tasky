@@ -112,7 +112,7 @@ export function SocialScreen({
         <div
           role="group"
           aria-label="친구 화면"
-          className="flex w-fit max-w-full gap-0 overflow-hidden rounded-[var(--radius-md)] border border-border"
+          className="flex w-fit max-w-full shrink-0 gap-0 overflow-hidden rounded-[var(--radius-md)] border border-border"
         >
           {(
             [
