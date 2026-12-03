@@ -184,6 +184,10 @@ export function SocialScreen({
               setInvite(false);
               chooseTab('friends');
             }}
+            onOpenFeed={() => {
+              setInvite(false);
+              chooseTab('feed');
+            }}
           />
         ) : null}
         {profile !== null && tab === 'friends' ? (

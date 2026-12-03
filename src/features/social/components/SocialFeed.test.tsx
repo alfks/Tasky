@@ -16,7 +16,7 @@ const f = vi.hoisted(() => ({
   next: vi.fn(),
   previous: vi.fn(),
   setView: vi.fn(),
-  repository: { me: vi.fn(), setReaction: vi.fn() },
+  repository: { me: vi.fn(), setReaction: vi.fn(), friends: vi.fn() },
 }));
 vi.mock('@/repositories/container', () => ({ getSocialRepository: () => f.repository }));
 vi.mock('@/features/social/session-lifecycle', () => ({
@@ -70,6 +70,7 @@ beforeEach(() => {
     items: [post],
     error: null,
     hasNew: false,
+    revokedCount: 0,
     pageIndex: 0,
     cursorStack: [null],
     nextCursor: 'next',
@@ -187,4 +188,27 @@ it('page2 mutation은 current cursor/stack와 같은 card를 유지하고 naviga
   expect(screen.getByRole('article')).toHaveAttribute('id', 'social-post-post');
   expect(view.region.scrollTop).toBe(800);
   expect(screen.getByLabelText('응원 1개')).toBeVisible();
+});
+
+it('검증에서 권한이 회수된 카드가 있으면 목록에서 빼고 한 번 알린다', () => {
+  f.set({ revokedCount: 1, items: [] });
+  render(<SocialFeed mine={false} onShare={vi.fn()} onFriends={vi.fn()} />);
+  expect(screen.getByRole('status')).toHaveTextContent('더 이상 볼 수 없는 기록이에요');
+});
+
+it('친구가 있는데 글이 없으면 [기록 공유], 친구가 없으면 [친구 초대]를 보여 준다', async () => {
+  f.set({ items: [], nextCursor: null });
+  f.repository.friends.mockResolvedValue({
+    data: { items: [{ id: 'friend', nickname: '친구' }], nextCursor: null },
+    serverTime: 1,
+  });
+  const share = vi.fn();
+  const view = render(<SocialFeed mine={false} onShare={share} onFriends={vi.fn()} />);
+  await screen.findByText('아직 공유한 기록이 없어요');
+  expect(screen.getAllByRole('button', { name: '기록 공유' })).toHaveLength(2);
+  view.unmount();
+  f.repository.friends.mockResolvedValue({ data: { items: [], nextCursor: null }, serverTime: 1 });
+  render(<SocialFeed mine={false} onShare={share} onFriends={vi.fn()} />);
+  await screen.findByText('친구를 초대해 완료한 일을 나눠 보세요');
+  await screen.findByRole('button', { name: '친구 초대' });
 });

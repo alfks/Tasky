@@ -7,8 +7,8 @@ import { clearPendingInvite, pendingInviteToken } from '@/features/social/lib/in
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 
-type InviteLandingProps = { enabled: boolean; onDone: () => void };
-export function InviteLanding({ enabled, onDone }: InviteLandingProps) {
+type InviteLandingProps = { enabled: boolean; onDone: () => void; onOpenFeed: () => void };
+export function InviteLanding({ enabled, onDone, onOpenFeed }: InviteLandingProps) {
   const [token, setToken] = useState(pendingInviteToken);
   const [notice, setNotice] = useState('');
   const [leaving, setLeaving] = useState(false);
@@ -55,6 +55,17 @@ export function InviteLanding({ enabled, onDone }: InviteLandingProps) {
       }
     }
   };
+  /** 서버가 이미 친구(conflict)거나 요청이 진행 중(request-pending)이라 새 요청을 만들지 않았다. */
+  const relation =
+    command.error === 'conflict'
+      ? 'friends'
+      : command.error === 'request-pending'
+        ? 'pending'
+        : null;
+  const leaveTo = (open: () => void) => {
+    clearPendingInvite();
+    open();
+  };
   const cancel = () => {
     if (command.uncertain) {
       setLeaving(true);
@@ -88,15 +99,30 @@ export function InviteLanding({ enabled, onDone }: InviteLandingProps) {
           </>
         )}
         <p role="status">{notice}</p>
-        {command.error === null && resource.error === null ? null : (
+        {relation === 'friends' ? (
+          <p role="alert">이미 친구예요. 친구 피드에서 기록을 확인해 보세요.</p>
+        ) : relation === 'pending' ? (
+          <p role="alert">
+            이미 진행 중인 친구 요청이 있어요. 받은 요청과 보낸 요청을 확인해 주세요.
+          </p>
+        ) : command.error === null && resource.error === null ? null : (
           <p role="alert">{socialFailureMessage(command.error ?? resource.error)}</p>
         )}
         <div className="flex flex-wrap gap-[var(--space-2)]">
           <Button variant="outline" onClick={cancel}>
             초대 닫기
           </Button>
+          {relation === 'friends' ? (
+            <Button onClick={() => leaveTo(onOpenFeed)}>친구 피드로</Button>
+          ) : relation === 'pending' ? (
+            <Button onClick={() => leaveTo(onDone)}>받은 요청 보기</Button>
+          ) : null}
           <Button
-            disabled={!enabled || (command.uncertain ? !command.retryAllowed : preview === null)}
+            disabled={
+              relation !== null ||
+              !enabled ||
+              (command.uncertain ? !command.retryAllowed : preview === null)
+            }
             loading={command.busy}
             onClick={() => void send()}
           >

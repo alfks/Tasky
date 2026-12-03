@@ -174,6 +174,22 @@ describe('social feed lease and generation', () => {
     expect(f.manager.visibleItems()).toEqual([]);
   });
 
+  it('주기 검증에서 권한이 회수된 카드는 빠지고 회수 수가 누적되며 새 페이지 적재가 초기화한다', async () => {
+    const f = fixture();
+    await f.manager.open();
+    await settle();
+    expect(f.manager.getSnapshot().revokedCount).toBe(0);
+    f.validatePosts.mockResolvedValueOnce(answer({ allowedIds: [] }));
+    await vi.advanceTimersByTimeAsync(30_000);
+    await settle();
+    expect(f.manager.getSnapshot().items).toEqual([]);
+    expect(f.manager.getSnapshot().revokedCount).toBe(1);
+    await f.manager.refresh();
+    await settle();
+    expect(f.manager.getSnapshot().revokedCount).toBe(0);
+    expect(f.manager.visibleItems()).toEqual([post]);
+  });
+
   it('hides during periodic validation and discards a late success', async () => {
     const f = fixture();
     await f.manager.open();

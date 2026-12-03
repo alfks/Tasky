@@ -13,6 +13,8 @@ export type FeedSnapshot = {
   nextCursor: string | null;
   firstHeadId: string | null;
   hasNew: boolean;
+  /** 마지막 검증에서 권한이 회수돼 목록에서 빠진 카드 수(안내용, 본문은 남기지 않는다). */
+  revokedCount: number;
   leaseUntil: number;
   error: SocialErrorCode | null;
 };
