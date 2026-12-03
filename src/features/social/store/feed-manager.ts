@@ -42,6 +42,7 @@ const INITIAL: FeedSnapshot = {
   nextCursor: null,
   firstHeadId: null,
   hasNew: false,
+  revokedCount: 0,
   leaseUntil: 0,
   error: null,
 };
@@ -170,6 +171,7 @@ export function createSocialFeedManager(
       pageIndex: stack.length - 1,
       nextCursor: null,
       hasNew: false,
+      revokedCount: 0,
     });
     if (!current(captured, allowed)) return;
     try {
@@ -184,16 +186,13 @@ export function createSocialFeedManager(
         deps.clock,
       );
       if (!current(captured, allowed)) return;
-      if (
-        !show(
-          items.filter((post) => permitted.has(post.id)),
-          startedAt,
-        )
-      ) {
+      const kept = items.filter((post) => permitted.has(post.id));
+      if (!show(kept, startedAt)) {
         failed(new Error('검증 유효 시간이 지났습니다.'), captured, allowed);
         return;
       }
       update({
+        revokedCount: items.length - kept.length,
         nextCursor: response.data.nextCursor,
         firstHeadId: cursor === null ? (items[0]?.id ?? null) : state.firstHeadId,
       });
@@ -218,16 +217,16 @@ export function createSocialFeedManager(
       if (!current(captured, allowed)) return;
       const first = await readPage();
       if (!current(captured, allowed)) return;
-      if (
-        !show(
-          state.items.filter((post) => permitted.has(post.id)),
-          startedAt,
-        )
-      ) {
+      const kept = state.items.filter((post) => permitted.has(post.id));
+      const revoked = state.items.length - kept.length;
+      if (!show(kept, startedAt)) {
         failed(new Error('검증 유효 시간이 지났습니다.'), captured, allowed);
         return;
       }
-      update({ hasNew: (first.data.items[0]?.id ?? null) !== state.firstHeadId });
+      update({
+        revokedCount: state.revokedCount + revoked,
+        hasNew: (first.data.items[0]?.id ?? null) !== state.firstHeadId,
+      });
     } catch (error) {
       failed(error, captured, allowed);
     }

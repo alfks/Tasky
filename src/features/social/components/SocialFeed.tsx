@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 
+import { SocialFeedEmpty } from '@/features/social/components/SocialFeedEmpty';
 import { SocialPagination } from '@/features/social/components/SocialPagination';
 import { SocialPostCard } from '@/features/social/components/SocialPostCard';
 import { socialFailureMessage } from '@/features/social/hooks/useSocialCommand';
@@ -17,6 +18,7 @@ export function SocialFeed({ mine, onShare, onFriends }: SocialFeedProps) {
   const view = useSocialStore((state) => state.view);
   const error = useSocialStore((state) => state.error);
   const hasNew = useSocialStore((state) => state.hasNew);
+  const revokedCount = useSocialStore((state) => state.revokedCount);
   const pageIndex = useSocialStore((state) => state.pageIndex);
   const nextCursor = useSocialStore((state) => state.nextCursor);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -129,6 +131,9 @@ export function SocialFeed({ mine, onShare, onFriends }: SocialFeedProps) {
           새 기록 보기
         </Button>
       ) : null}
+      {revokedCount > 0 ? (
+        <p role="status">더 이상 볼 수 없는 기록이에요. 목록에서 뺐어요.</p>
+      ) : null}
       {phase === 'loading' ? (
         <p role="status" aria-label="불러오는 중">
           기록을 불러오는 중
@@ -146,22 +151,17 @@ export function SocialFeed({ mine, onShare, onFriends }: SocialFeedProps) {
         </p>
       )}
       {phase === 'ready' && posts.length === 0 ? (
-        <div className="flex flex-col items-start gap-[var(--space-2)]">
+        nextCursor === null && !mine && view === 'friends' ? (
+          <SocialFeedEmpty onShare={onShare} onFriends={onFriends} />
+        ) : (
           <p className="text-muted">
             {nextCursor !== null
               ? '이 페이지에 표시할 기록이 없어요.'
               : mine
                 ? '아직 공유한 기록이 없어요'
-                : view === 'public'
-                  ? '아직 모두 공개로 공유한 기록이 없어요.'
-                  : '친구를 초대해 완료한 일을 나눠 보세요'}
+                : '아직 모두 공개로 공유한 기록이 없어요.'}
           </p>
-          {mine || view === 'public' || nextCursor !== null ? null : (
-            <Button variant="outline" onClick={onFriends}>
-              친구 초대
-            </Button>
-          )}
-        </div>
+        )
       ) : null}
       <div className="flex min-w-0 flex-col gap-[var(--space-3)]">
         {posts.map((post) => (

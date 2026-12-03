@@ -174,14 +174,14 @@ it('초대 A unknown 뒤 B landing은 A완료와 B동의를 섞지 않으며 B�
     .mockResolvedValue(answer({ peerId: 'peer', state: 'pending', pairVersion: 1 }));
   const user = userEvent.setup();
   const done = vi.fn();
-  const view = render(<InviteLanding enabled onDone={done} />);
+  const view = render(<InviteLanding enabled onDone={done} onOpenFeed={vi.fn()} />);
   await screen.findByText('초대 A님에게 친구 요청을 보낼까요?');
   await user.click(screen.getByRole('button', { name: '친구 요청 보내기' }));
   await screen.findByRole('button', { name: '완료 여부 확인' });
   const first = f.repository.sendRequest.mock.calls[0];
   view.unmount();
   f.token = tokenB;
-  render(<InviteLanding enabled onDone={done} />);
+  render(<InviteLanding enabled onDone={done} onOpenFeed={vi.fn()} />);
   await screen.findByText(/이전에 보낸 친구 요청의 완료 여부를 먼저/);
   expect(screen.queryByText(/초대 B님에게/)).toBeNull();
   await user.click(screen.getByRole('button', { name: '완료 여부 확인' }));
@@ -256,4 +256,41 @@ it('FIRST busy Esc/X는 unsent discard를 열지 않으며 deadline 뒤 나중�
   } finally {
     vi.useRealTimers();
   }
+});
+
+it('이미 친구인 초대는 새 요청 없이 안내하고 [친구 피드로]로 초대 원문을 지우며 이동한다', async () => {
+  f.token = 'c'.repeat(64);
+  f.repository.previewInvite.mockResolvedValue(
+    answer({ nickname: '초대 C', expiresAt: 2000000000000 }),
+  );
+  f.repository.sendRequest.mockRejectedValue({ code: 'conflict' });
+  const user = userEvent.setup();
+  const done = vi.fn();
+  const openFeed = vi.fn();
+  render(<InviteLanding enabled onDone={done} onOpenFeed={openFeed} />);
+  await screen.findByText('초대 C님에게 친구 요청을 보낼까요?');
+  await user.click(screen.getByRole('button', { name: '친구 요청 보내기' }));
+  await screen.findByText(/이미 친구예요/);
+  expect(screen.getByRole('button', { name: '친구 요청 보내기' })).toBeDisabled();
+  await user.click(screen.getByRole('button', { name: '친구 피드로' }));
+  expect(openFeed).toHaveBeenCalledOnce();
+  expect(done).not.toHaveBeenCalled();
+  expect(f.token).toBeNull();
+});
+
+it('이미 요청이 진행 중인 초대는 [받은 요청 보기]로 친구 관리로 보낸다', async () => {
+  f.token = 'd'.repeat(64);
+  f.repository.previewInvite.mockResolvedValue(
+    answer({ nickname: '초대 D', expiresAt: 2000000000000 }),
+  );
+  f.repository.sendRequest.mockRejectedValue({ code: 'request-pending' });
+  const user = userEvent.setup();
+  const done = vi.fn();
+  render(<InviteLanding enabled onDone={done} onOpenFeed={vi.fn()} />);
+  await screen.findByText('초대 D님에게 친구 요청을 보낼까요?');
+  await user.click(screen.getByRole('button', { name: '친구 요청 보내기' }));
+  await screen.findByText(/이미 진행 중인 친구 요청/);
+  await user.click(screen.getByRole('button', { name: '받은 요청 보기' }));
+  expect(done).toHaveBeenCalledOnce();
+  expect(f.token).toBeNull();
 });

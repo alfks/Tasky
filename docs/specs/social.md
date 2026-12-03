@@ -2,7 +2,7 @@
 
 # 친구와 기록 공유 스펙
 
-- 상태: approved · 관련 ADR: [ADR-0022](../decisions/ADR-0022-social-projection-and-authorization.md)·[ADR-0024](../decisions/ADR-0024-category-visibility.md) · 구현 상태: 예정
+- 상태: approved · 관련 ADR: [ADR-0022](../decisions/ADR-0022-social-projection-and-authorization.md)·[ADR-0024](../decisions/ADR-0024-category-visibility.md) · 구현 상태: 구현됨(로컬 검증) · 운영 활성화는 미검증([릴리스 판정](../phase3-release.md))
 
 ## 1. 목표
 
