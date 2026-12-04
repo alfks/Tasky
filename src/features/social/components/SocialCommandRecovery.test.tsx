@@ -294,3 +294,32 @@ it('이미 요청이 진행 중인 초대는 [받은 요청 보기]로 친구 �
   expect(done).toHaveBeenCalledOnce();
   expect(f.token).toBeNull();
 });
+
+it.each([
+  ['self', /내가 만든 초대예요/, null],
+  ['friends', /이미 친구예요/, '친구 피드로'],
+  ['incoming', /상대가 먼저 친구 요청을 보냈어요/, '받은 요청 보기'],
+  ['outgoing', /이미 친구 요청을 보냈어요/, '보낸 요청 보기'],
+] as const)(
+  '미리보기 relation=%s 는 요청 버튼 대신 알맞은 안내를 보인다',
+  async (relation, notice, action) => {
+    f.token = 'e'.repeat(64);
+    f.repository.previewInvite.mockResolvedValue(
+      answer({ nickname: '초대 E', expiresAt: 2000000000000, relation }),
+    );
+    const user = userEvent.setup();
+    const done = vi.fn();
+    const openFeed = vi.fn();
+    render(<InviteLanding enabled onDone={done} onOpenFeed={openFeed} />);
+    await screen.findByText(notice);
+    expect(screen.getByRole('button', { name: '친구 요청 보내기' })).toBeDisabled();
+    expect(f.repository.sendRequest).not.toHaveBeenCalled();
+    if (action === null) {
+      expect(screen.queryByRole('button', { name: /요청 보기|친구 피드로/ })).toBeNull();
+      return;
+    }
+    await user.click(screen.getByRole('button', { name: action }));
+    expect(relation === 'friends' ? openFeed : done).toHaveBeenCalledOnce();
+    expect(f.token).toBeNull();
+  },
+);

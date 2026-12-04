@@ -89,7 +89,7 @@ const ROUTES: readonly RouteCase[] = [
     method: 'POST',
     path: '/invites/preview',
     body: { token: TOKEN },
-    data: { nickname: '가', expiresAt: NOW + 1000 },
+    data: { nickname: '가', expiresAt: NOW + 1000, relation: 'friends' },
     call: (r) => r.previewInvite({ token: TOKEN }),
   },
   {
@@ -290,6 +290,23 @@ describe('소셜 HTTP 저장소', () => {
     ).rejects.toMatchObject({
       code: 'temporary',
     });
+  });
+
+  it('초대 미리보기 relation 은 없으면 none, 모르는 값이나 초과 필드는 거절한다', async () => {
+    const preview = (data: unknown) =>
+      createHttpSocialRepository(async () => result(data)).previewInvite({ token: TOKEN });
+    expect((await preview({ nickname: '가', expiresAt: NOW })).data.relation).toBe('none');
+    for (const relation of ['none', 'self', 'friends', 'incoming', 'outgoing']) {
+      expect((await preview({ nickname: '가', expiresAt: NOW, relation })).data.relation).toBe(
+        relation,
+      );
+    }
+    await expect(
+      preview({ nickname: '가', expiresAt: NOW, relation: 'blocked' }),
+    ).rejects.toMatchObject({ code: 'temporary' });
+    await expect(
+      preview({ nickname: '가', expiresAt: NOW, relation: 'none', sub: 'private' }),
+    ).rejects.toMatchObject({ code: 'temporary' });
   });
 
   it('원문 토큰 형식과 페이지 50개 상한을 응답에서도 검증한다', async () => {

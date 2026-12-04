@@ -38,6 +38,7 @@ describe('memory invitation token expires at 24 hours / R2-04', () => {
     expect((await f.guest.previewInvite({ token: f.invite.token })).data).toEqual({
       nickname: '주인',
       expiresAt: START + DAY,
+      relation: 'none',
     });
     await f.guest.sendRequest({ token: f.invite.token }, f.key());
     const request = (await f.guest.requests('outgoing')).data.items[0];

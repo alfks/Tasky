@@ -2,6 +2,7 @@
 import type {
   FriendView,
   InviteCreated,
+  InvitePreview,
   InviteView,
   OwnReactionView,
   Page,
@@ -60,9 +61,7 @@ export interface SocialRepository {
     input: { inviteId: string },
     options: CommandKey,
   ): Promise<SocialResponse<{ revoked: true }>>;
-  previewInvite(input: {
-    token: string;
-  }): Promise<SocialResponse<{ nickname: string; expiresAt: number }>>;
+  previewInvite(input: { token: string }): Promise<SocialResponse<InvitePreview>>;
   sendRequest(
     input: { token: string },
     options: CommandKey,

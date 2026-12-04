@@ -1,7 +1,9 @@
 import { isHappenedOn, isInviteToken, isSocialId } from '@/domain/social/input';
+import { INVITE_RELATIONS, type InviteRelation } from '@/domain/social/social';
 import type {
   FriendView,
   InviteCreated,
+  InvitePreview,
   InviteView,
   OwnReactionView,
   Page,
@@ -202,7 +204,17 @@ export function ownReaction(value: unknown): OwnReactionView {
   return { postId: id(data.postId), createdAt: number(data.createdAt) };
 }
 
-export function preview(value: unknown): { nickname: string; expiresAt: number } {
-  const data = exact(value, ['nickname', 'expiresAt']);
-  return { nickname: string(data.nickname), expiresAt: number(data.expiresAt) };
+/** relation 이 없는 옛 Worker 응답은 'none' 으로 받아 요청 흐름을 그대로 둔다. 알 수 없는 값은 거절한다. */
+export function preview(value: unknown): InvitePreview {
+  const withRelation = typeof value === 'object' && value !== null && 'relation' in value;
+  const data = withRelation
+    ? exact(value, ['nickname', 'expiresAt', 'relation'])
+    : exact(value, ['nickname', 'expiresAt']);
+  const relation = withRelation ? data.relation : 'none';
+  if (!INVITE_RELATIONS.includes(relation as InviteRelation)) throw new SocialProtocolError();
+  return {
+    nickname: string(data.nickname),
+    expiresAt: number(data.expiresAt),
+    relation: relation as InviteRelation,
+  };
 }

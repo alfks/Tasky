@@ -90,6 +90,34 @@ export function runSocialRepositoryContract(target: SocialContractTarget): void 
       expect((await outsider.feed()).data.items).toEqual([]);
     });
 
+    it('R4 초대 미리보기는 열람자와 초대 주인의 관계를 본인·없음·보낸·받은·친구로 가른다', async () => {
+      const { alice, bob, nowMs } = await target.create();
+      const a = (await alice.createProfile({ nickname: '가' })).data;
+      const b = (await bob.createProfile({ nickname: '나' })).data;
+      const issue = async (owner: typeof alice, n: number) => {
+        const invite = (await owner.createInvite({ key: key(nowMs, n) })).data;
+        if (!('token' in invite)) throw new Error('새 초대는 원문 token을 반환해야 합니다.');
+        return invite.token;
+      };
+      const relation = async (viewer: typeof alice, token: string) =>
+        (await viewer.previewInvite({ token })).data.relation;
+      const first = await issue(alice, 20);
+      const second = await issue(alice, 21);
+      expect(await relation(alice, first)).toBe('self');
+      expect(await relation(bob, first)).toBe('none');
+      const request = (await bob.sendRequest({ token: first }, { key: key(nowMs, 22) })).data;
+      expect(await relation(bob, second)).toBe('outgoing');
+      const reverse = await issue(bob, 23);
+      expect(await relation(alice, reverse)).toBe('incoming');
+      await alice.acceptRequest(
+        { peerId: b.id, expectedVersion: request.pairVersion },
+        { key: key(nowMs, 24) },
+      );
+      expect(await relation(bob, second)).toBe('friends');
+      expect(await relation(alice, reverse)).toBe('friends');
+      expect(a.id).not.toBe(b.id);
+    });
+
     it('R13 동일 key 재시도는 공유 하나, 다른 body는 충돌', async () => {
       const { alice, nowMs } = await target.create();
       await alice.createProfile({ nickname: '가' });
