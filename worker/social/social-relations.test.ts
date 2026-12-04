@@ -157,7 +157,7 @@ describe('Phase 3 social relations', () => {
       expect(before.profileId).toBeNull();
       expect(await previewInvite(before, 'secret', { token })).toEqual({
         ok: true,
-        value: { nickname: 'Bob', expiresAt: VECTOR_NOW + 86_400_000 },
+        value: { nickname: 'Bob', expiresAt: VECTOR_NOW + 86_400_000, relation: 'none' },
       });
       const created = await createProfile(before, 'Alice');
       expect(created.ok).toBe(true);

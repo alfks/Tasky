@@ -48,6 +48,17 @@ export type RequestView = {
   pairVersion: number;
   expiresAt: number;
 };
+/** 초대를 여는 사람과 초대 주인의 현재 관계 — 미리보기에서 요청 버튼 대신 알맞은 안내를 고르는 데 쓴다. */
+export type InviteRelation = 'none' | 'self' | 'friends' | 'incoming' | 'outgoing';
+export const INVITE_RELATIONS: readonly InviteRelation[] = [
+  'none',
+  'self',
+  'friends',
+  'incoming',
+  'outgoing',
+];
+export type InvitePreview = { nickname: string; expiresAt: number; relation: InviteRelation };
+
 export type InviteView = {
   inviteId: string;
   status: 'active' | 'used' | 'revoked' | 'expired';

@@ -1,11 +1,32 @@
 import { useEffect, useRef, useState } from 'react';
 
+import type { InviteRelation, SocialErrorCode } from '@/domain/social/social';
+
 import { socialFailureMessage, useSocialCommand } from '@/features/social/hooks/useSocialCommand';
 import { useSocialResource } from '@/features/social/hooks/useSocialResource';
 import { clearPendingInvite, pendingInviteToken } from '@/features/social/lib/invite-fragment';
 
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
+
+type LandingRelation = Exclude<InviteRelation, 'none'> | 'pending';
+const RELATION_NOTICE: Record<LandingRelation, string> = {
+  self: '내가 만든 초대예요. 이 링크를 친구에게 전해 주세요. 나에게는 요청을 보낼 수 없어요.',
+  friends: '이미 친구예요. 친구 피드에서 기록을 확인해 보세요.',
+  incoming: '상대가 먼저 친구 요청을 보냈어요. 받은 요청에서 수락하거나 거절해 주세요.',
+  outgoing: '이미 친구 요청을 보냈어요. 상대가 수락하면 친구가 돼요.',
+  pending: '이미 진행 중인 친구 요청이 있어요. 받은 요청과 보낸 요청을 확인해 주세요.',
+};
+
+function landingRelation(
+  fromPreview: InviteRelation | undefined,
+  error: SocialErrorCode | null,
+): LandingRelation | null {
+  if (fromPreview !== undefined && fromPreview !== 'none') return fromPreview;
+  if (error === 'conflict') return 'friends';
+  if (error === 'request-pending') return 'pending';
+  return null;
+}
 
 type InviteLandingProps = { enabled: boolean; onDone: () => void; onOpenFeed: () => void };
 export function InviteLanding({ enabled, onDone, onOpenFeed }: InviteLandingProps) {
@@ -55,13 +76,8 @@ export function InviteLanding({ enabled, onDone, onOpenFeed }: InviteLandingProp
       }
     }
   };
-  /** 서버가 이미 친구(conflict)거나 요청이 진행 중(request-pending)이라 새 요청을 만들지 않았다. */
-  const relation =
-    command.error === 'conflict'
-      ? 'friends'
-      : command.error === 'request-pending'
-        ? 'pending'
-        : null;
+  /** 미리보기 relation 이 우선이고, 미리보기 뒤에 상태가 바뀐 경주는 서버 거절(conflict·request-pending)로 따라잡는다. */
+  const relation = landingRelation(preview?.relation, command.error);
   const leaveTo = (open: () => void) => {
     clearPendingInvite();
     open();
@@ -91,20 +107,22 @@ export function InviteLanding({ enabled, onDone, onOpenFeed }: InviteLandingProp
           </p>
         ) : (
           <>
-            <p>{preview.nickname}님에게 친구 요청을 보낼까요?</p>
+            <p>
+              {relation === null
+                ? `${preview.nickname}님에게 친구 요청을 보낼까요?`
+                : relation === 'self'
+                  ? `${preview.nickname}(나)의 초대`
+                  : `${preview.nickname}님의 초대`}
+            </p>
             <p className="text-sm text-muted">
-              {new Date(preview.expiresAt).toLocaleString('ko-KR')}까지 사용할 수 있어요. 상대가
-              수락해야 친구가 돼요.
+              {new Date(preview.expiresAt).toLocaleString('ko-KR')}까지 사용할 수 있어요.
+              {relation === null ? ' 상대가 수락해야 친구가 돼요.' : ''}
             </p>
           </>
         )}
         <p role="status">{notice}</p>
-        {relation === 'friends' ? (
-          <p role="alert">이미 친구예요. 친구 피드에서 기록을 확인해 보세요.</p>
-        ) : relation === 'pending' ? (
-          <p role="alert">
-            이미 진행 중인 친구 요청이 있어요. 받은 요청과 보낸 요청을 확인해 주세요.
-          </p>
+        {relation !== null ? (
+          <p role="alert">{RELATION_NOTICE[relation]}</p>
         ) : command.error === null && resource.error === null ? null : (
           <p role="alert">{socialFailureMessage(command.error ?? resource.error)}</p>
         )}
@@ -114,8 +132,10 @@ export function InviteLanding({ enabled, onDone, onOpenFeed }: InviteLandingProp
           </Button>
           {relation === 'friends' ? (
             <Button onClick={() => leaveTo(onOpenFeed)}>친구 피드로</Button>
-          ) : relation === 'pending' ? (
+          ) : relation === 'incoming' || relation === 'pending' ? (
             <Button onClick={() => leaveTo(onDone)}>받은 요청 보기</Button>
+          ) : relation === 'outgoing' ? (
+            <Button onClick={() => leaveTo(onDone)}>보낸 요청 보기</Button>
           ) : null}
           <Button
             disabled={

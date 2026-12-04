@@ -58,7 +58,7 @@ API는 별명·소셜 id만 내보내고 구글 sub/email/avatar·세션 id·원
 초대: 256비트 난수 원문을 생성 응답에서 한 번 반환, DB에는 SHA-256만 저장. `active → used | revoked | expired`, TTL 24시간, 한 번 사용.
 로그인한 수신자가 명시적으로 요청할 때 token hash를 소비하고 pending pair를 같은 batch에서 만든다. 자신에게 요청·차단 관계·정원 초과면 소비하지 않는다.
 두 사람이 동시에 사용하면 한 명만 성공한다. pending 취소·거절로 초대를 되살리지 않는다. 새 초대는 새 token이다.
-프로필 없는 수신자는 인증 세션으로 초대 별명만 미리 확인할 수 있다. preview는 profile 매핑을 제외한 A(현재 sid/sub/users/deleted_users)를 검사한다. 참여/별명 설정을 마친 뒤 원래 초대로 돌아와 요청 여부를 다시 확인한다.
+프로필 없는 수신자는 인증 세션으로 초대 별명만 미리 확인할 수 있다. preview는 profile 매핑을 제외한 A(현재 sid/sub/users/deleted_users)를 검사한다. 참여/별명 설정을 마친 뒤 원래 초대로 돌아와 요청 여부를 다시 확인한다. 응답의 `relation` 은 열람자 본인의 프로필·쌍만으로 계산한다 — 프로필이 없으면 `none`, 초대 주인이 본인이면 `self`, 친구면 `friends`, 7일 안의 대기 요청은 주인이 보냈으면 `incoming`·내가 보냈으면 `outgoing`(만료·차단·철회는 `none`). 차단 여부는 알리지 않는다.
 
 차단은 방향성 행이다. `unblocked → blocked → unblocked`이며 block은 pair를 `none`으로 바꾸고 쌍방 응원을 지운다.
 친구 삭제도 pair를 `none`으로 하고 쌍방 응원을 지운다. 친구 재수락/차단 해제는 삭제된 응원을 복원하지 않는다. 다른 친구들의 응원은 유지한다.
@@ -134,29 +134,29 @@ WHERE lo=:lo AND hi=:hi AND EXISTS(/* 이 nonce의 ok receipt */);
 교차 출처 CORS를 열지 않는다. 본문은 인증 후 제한된 스트림으로 최대 8 KiB까지 읽고 초과 시 413(전체 버퍼링 금지).
 응답은 `{data,serverTime}` 또는 `{error:{code},serverTime}`. 페이지는 `{items,nextCursor}`. 객체는 허용 필드만 직렬화하고 unknown 입력 필드는 거절한다.
 
-| 메서드·경로                                                      | 입력                                        | 성공 data                                                                                    |
-| ---------------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| GET `/me`                                                        | 없음                                        | `{profile:null 또는 {id,nickname,version},mode:'off' 또는 'enabled' 또는 'read-only'}`       |
-| POST `/profile`                                                  | `{nickname}`; 생성 전용                     | `{id,nickname,version}` 201 또는 기존 프로필 200                                             |
-| POST `/profile/name`                                             | `{nickname,expectedVersion}`                | `{id,version}`                                                                               |
-| GET `/friends`                                                   | cursor?, limit?                             | `{items:[{id,nickname,pairVersion}],nextCursor}`                                             |
-| GET `/requests`                                                  | direction은 incoming 또는 outgoing, cursor? | `{items:[{peer:{id,nickname},pairVersion,expiresAt}],nextCursor}`                            |
-| POST `/invites`                                                  | `{}`                                        | `{token,expiresAt}` 201; 원문 재생 금지, 응답 소실이면 목록에서 취소 후 새로 발급            |
-| GET `/invites`                                                   | cursor?                                     | `{items:[{inviteId:hash,status,expiresAt}],nextCursor}` (hash로 사용 불가)                   |
-| POST `/invites/revoke`                                           | `{inviteId}`                                | `{revoked:true}`                                                                             |
-| POST `/invites/preview`                                          | `{token}`; 조회이지만 URL 노출 방지 POST    | `{nickname,expiresAt}`; 소셜 프로필 생성 전도 인증 세션이면 가능                             |
-| POST `/requests`                                                 | `{token}`                                   | `{peerId,pairVersion}` 201                                                                   |
-| POST `/requests/accept`, `/requests/decline`, `/requests/cancel` | `{peerId,expectedVersion}`                  | `{peerId,pairVersion,state}`                                                                 |
-| POST `/friends/remove`                                           | `{peerId,expectedVersion}`                  | `{peerId,pairVersion,state:'none'}`                                                          |
-| GET `/blocks`                                                    | cursor?                                     | `{items:[{id,nickname,pairVersion}],nextCursor}`                                             |
-| POST `/blocks/set`                                               | `{peerId,blocked:boolean,expectedVersion?}` | `{blocked:boolean,pairVersion}`; true는 긴급 철회, false는 자신의 block+expectedVersion 필수 |
-| GET `/feed`                                                      | cursor?, limit?                             | `{items:[PostView],nextCursor}`                                                              |
-| POST `/posts/validate`                                           | `{ids:[...]}` 최대 50개; 조회 전용          | `{allowedIds:[...]}`                                                                         |
-| GET `/posts/mine`                                                | cursor?, limit?                             | 같은 페이지 형태, 자신의 전체 공유                                                           |
-| POST `/posts`                                                    | `{text,happenedOn}`                         | `{id}` 201                                                                                   |
-| POST `/posts/delete`                                             | `{id}`                                      | `{deleted:true}` (이미 없으면 안전한 성공, 타인 존재 여부 비노출)                            |
-| POST `/reactions/set`                                            | `{postId,active:boolean}`                   | `{postId,active}`                                                                            |
-| GET `/reactions/mine`                                            | cursor?, limit?                             | `{items:[{postId,createdAt}],nextCursor}` 본인 활성 응원만; 타인 글 본문·작성자 없음         |
+| 메서드·경로                                                      | 입력                                        | 성공 data                                                                                                                   |
+| ---------------------------------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| GET `/me`                                                        | 없음                                        | `{profile:null 또는 {id,nickname,version},mode:'off' 또는 'enabled' 또는 'read-only'}`                                      |
+| POST `/profile`                                                  | `{nickname}`; 생성 전용                     | `{id,nickname,version}` 201 또는 기존 프로필 200                                                                            |
+| POST `/profile/name`                                             | `{nickname,expectedVersion}`                | `{id,version}`                                                                                                              |
+| GET `/friends`                                                   | cursor?, limit?                             | `{items:[{id,nickname,pairVersion}],nextCursor}`                                                                            |
+| GET `/requests`                                                  | direction은 incoming 또는 outgoing, cursor? | `{items:[{peer:{id,nickname},pairVersion,expiresAt}],nextCursor}`                                                           |
+| POST `/invites`                                                  | `{}`                                        | `{token,expiresAt}` 201; 원문 재생 금지, 응답 소실이면 목록에서 취소 후 새로 발급                                           |
+| GET `/invites`                                                   | cursor?                                     | `{items:[{inviteId:hash,status,expiresAt}],nextCursor}` (hash로 사용 불가)                                                  |
+| POST `/invites/revoke`                                           | `{inviteId}`                                | `{revoked:true}`                                                                                                            |
+| POST `/invites/preview`                                          | `{token}`; 조회이지만 URL 노출 방지 POST    | `{nickname,expiresAt,relation}`; relation ∈ `none·self·friends·incoming·outgoing`; 소셜 프로필 생성 전도 인증 세션이면 가능 |
+| POST `/requests`                                                 | `{token}`                                   | `{peerId,pairVersion}` 201                                                                                                  |
+| POST `/requests/accept`, `/requests/decline`, `/requests/cancel` | `{peerId,expectedVersion}`                  | `{peerId,pairVersion,state}`                                                                                                |
+| POST `/friends/remove`                                           | `{peerId,expectedVersion}`                  | `{peerId,pairVersion,state:'none'}`                                                                                         |
+| GET `/blocks`                                                    | cursor?                                     | `{items:[{id,nickname,pairVersion}],nextCursor}`                                                                            |
+| POST `/blocks/set`                                               | `{peerId,blocked:boolean,expectedVersion?}` | `{blocked:boolean,pairVersion}`; true는 긴급 철회, false는 자신의 block+expectedVersion 필수                                |
+| GET `/feed`                                                      | cursor?, limit?                             | `{items:[PostView],nextCursor}`                                                                                             |
+| POST `/posts/validate`                                           | `{ids:[...]}` 최대 50개; 조회 전용          | `{allowedIds:[...]}`                                                                                                        |
+| GET `/posts/mine`                                                | cursor?, limit?                             | 같은 페이지 형태, 자신의 전체 공유                                                                                          |
+| POST `/posts`                                                    | `{text,happenedOn}`                         | `{id}` 201                                                                                                                  |
+| POST `/posts/delete`                                             | `{id}`                                      | `{deleted:true}` (이미 없으면 안전한 성공, 타인 존재 여부 비노출)                                                           |
+| POST `/reactions/set`                                            | `{postId,active:boolean}`                   | `{postId,active}`                                                                                                           |
+| GET `/reactions/mine`                                            | cursor?, limit?                             | `{items:[{postId,createdAt}],nextCursor}` 본인 활성 응원만; 타인 글 본문·작성자 없음                                        |
 
 서버 mode의 기본값은 `off`다. `SOCIAL_MODE`는 `off|read-only|enabled`만 인정하며 누락·오류는 `off`다. `SOCIAL_ALLOWLIST`는 내부 `sub`의 비어 있지 않은 JSON 문자열 배열만 인정하고 wildcard·이메일·누락·오류는 전체 `off`로 닫는다. 비대상 계정도 매 요청 `off`다. `/me`에는 이 계정의 effective mode만 공개한다. 배포 설정에는 `SOCIAL_MODE=off`만 넣고 실활성화는 후속 운영 결정이다.
 

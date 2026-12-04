@@ -39,7 +39,11 @@ async function accepted(server: Server, a: Actor, b: Actor, c: Actor) {
   ).data;
   expect(renamed).toEqual({ id: aProfile.id, version: 1 });
   const token = await issue(a, 2);
-  expect((await c.repo.previewInvite({ token })).data.nickname).toBe('A2');
+  expect((await c.repo.previewInvite({ token })).data).toMatchObject({
+    nickname: 'A2',
+    relation: 'none',
+  });
+  expect((await a.repo.previewInvite({ token })).data.relation).toBe('self');
   const bProfile = (await b.repo.createProfile({ nickname: 'B' })).data;
   const cProfile = (await c.repo.createProfile({ nickname: 'C' })).data;
   expect((await a.repo.invites()).data.items).toContainEqual(

@@ -1,5 +1,6 @@
 import { parseTokenInput } from '@/domain/social/command-input';
 import { isFreshNewKey, keyTimestamp } from '@/domain/social/idempotency';
+import type { InvitePreview } from '@/domain/social/social';
 
 import { actorFailure, currentAccount, currentProfile, type SocialActor } from './actor';
 import { fromReceipt, receiptFor, requestHash, type CommandReply } from './commands';
@@ -22,7 +23,7 @@ export async function previewInvite(
   actor: SocialActor,
   secret: string,
   input: unknown,
-): Promise<SocialOutcome<{ nickname: string; expiresAt: number }>> {
+): Promise<SocialOutcome<InvitePreview>> {
   if (!(await currentAccount(actor))) return { ok: false, code: await actorFailure(actor) };
   const subject = await limitSubject(actor, secret, 'pre');
   if (subject === null || !(await reserveLimit(actor, subject, 'preview'))) {
@@ -34,20 +35,29 @@ export async function previewInvite(
   const parsed = parseTokenInput(input);
   if (!parsed.ok) return { ok: false, code: 'validation' };
   const hash = await tokenHash(parsed.value.token);
+  // relation 은 열람자 자신의 프로필·쌍만 읽는다(프로필이 없으면 'none'). 차단은 쌍을 'none' 으로
+  // 끊어 두므로 여기서도 'none' 이고, 7일이 지난 대기 요청은 consumeInvite 와 같이 'none' 이다.
   const row = await actor.db
     .prepare(
-      sql`SELECT p.nickname,i.expires_at AS expiresAt
+      sql`SELECT p.nickname,i.expires_at AS expiresAt,
+      CASE WHEN me.id = i.owner THEN 'self'
+        WHEN pair.state = 'accepted' THEN 'friends'
+        WHEN pair.state = 'pending' AND pair.requested_at > ? - 604800000
+          THEN CASE WHEN pair.requester = me.id THEN 'outgoing' ELSE 'incoming' END
+        ELSE 'none' END AS relation
       FROM social_invites i JOIN social_profiles p ON p.id = i.owner
       JOIN users owner_user ON owner_user.sub = p.sub
       JOIN sessions s ON s.sid = ? AND s.sub = ?
       JOIN users viewer ON viewer.sub = s.sub
+      LEFT JOIN social_profiles me ON me.sub = viewer.sub
+      LEFT JOIN social_pairs pair ON pair.lo = MIN(me.id,i.owner) AND pair.hi = MAX(me.id,i.owner)
       WHERE i.hash = ? AND i.status = 'active' AND i.expires_at > ?
         AND s.expires_at > ?
         AND NOT EXISTS (SELECT 1 FROM deleted_users d
           WHERE d.sub IN (owner_user.sub,viewer.sub))`,
     )
-    .bind(actor.sid, actor.sub, hash, actor.nowMs, actor.nowIso)
-    .first<{ nickname: string; expiresAt: number }>();
+    .bind(actor.nowMs, actor.sid, actor.sub, hash, actor.nowMs, actor.nowIso)
+    .first<InvitePreview>();
   return row ? { ok: true, value: row } : { ok: false, code: await actorFailure(actor) };
 }
 
