@@ -43,6 +43,8 @@
   "triggers": { "crons": ["0 * * * *"] },
   "vars": {
     "GOOGLE_CLIENT_ID": "430669646782-29td1hskagbod68cr8k082hur51ph9gt.apps.googleusercontent.com",
-    "SOCIAL_MODE": "off",
+    // 시범 운영(2026-12-05): 허용 목록 계정에서만 켜진다. 목록은 시크릿 SOCIAL_ALLOWLIST(레포에 없음).
+    // 되돌리기: 이 값을 "off" 로 되돌려 배포하거나 시크릿을 지운다 — docs/phase3-release.md "활성화와 rollback".
+    "SOCIAL_MODE": "enabled",
   },
 }
